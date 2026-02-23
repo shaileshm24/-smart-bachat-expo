@@ -51,7 +51,7 @@ const getServiceUrl = (port: number) => {
 };
 
 // Service URLs for different microservices
-const UAM_SERVICE_URL = getServiceUrl(8081);      // Authentication service
+const UAM_SERVICE_URL = getServiceUrl(8088);      // Authentication service
 const CORE_SERVICE_URL = getServiceUrl(8080);     // Bank/Account Aggregator service
 const AI_SERVICE_URL = getServiceUrl(8089);       // AI Advisory service
 

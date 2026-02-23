@@ -7,10 +7,14 @@ import {
   TouchableOpacity,
   TextInput,
 } from "react-native";
-import { Card, Button, Badge, ProgressBar, Portal, Modal } from "react-native-paper";
-import { Plus, Calendar, TrendingUp, Sparkles } from "lucide-react-native";
+import { Portal, Modal } from "react-native-paper";
+import Svg, { Defs, LinearGradient, RadialGradient, Stop, Rect, Circle } from "react-native-svg";
+import { Plus, Calendar, Target, TrendingUp, Sparkles } from "lucide-react-native";
+import { useTheme } from "../contexts/ThemeContext";
+import { SavingsGoalCard, PremiumNudgeCard, GlassmorphicCard } from "./ui/premium";
 
-export  function Goals() {
+export function Goals() {
+  const { colors, isDark } = useTheme();
   const [goals, setGoals] = useState([
     {
       id: 1,
@@ -63,208 +67,299 @@ export  function Goals() {
   const [newGoalTarget, setNewGoalTarget] = useState("");
   const [newGoalDeadline, setNewGoalDeadline] = useState("");
 
+  // Calculate totals
+  const totalSaved = goals.reduce((sum, g) => sum + g.current, 0);
+  const totalTarget = goals.reduce((sum, g) => sum + g.target, 0);
+  const overallProgress = Math.round((totalSaved / totalTarget) * 100);
+
   return (
-    <ScrollView style={{ flex: 1, paddingBottom: 20 }}>
-      {/* Header with Add Goal */}
-      <View style={{ padding: 16 }}>
-        <View style={styles.headerRow}>
-          <View>
-            <Text style={styles.headerTitle}>Savings Goals</Text>
-            <Text style={styles.headerSubtitle}>
-              Track and achieve your financial goals
-            </Text>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.background, paddingBottom: 20 }}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Premium Hero Summary Card */}
+      <View style={styles.heroCard}>
+        <Svg style={StyleSheet.absoluteFill}>
+          <Defs>
+            <LinearGradient id="goalsHeroGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <Stop offset="0%" stopColor={isDark ? '#1e3a5f' : '#2e7d32'} />
+              <Stop offset="50%" stopColor={isDark ? '#0d47a1' : '#1b5e20'} />
+              <Stop offset="100%" stopColor={isDark ? '#1a237e' : '#004d40'} />
+            </LinearGradient>
+            <RadialGradient id="goalsGlow1" cx="20%" cy="30%" r="50%">
+              <Stop offset="0%" stopColor="#fbbf24" stopOpacity={0.35} />
+              <Stop offset="100%" stopColor="#fbbf24" stopOpacity={0} />
+            </RadialGradient>
+            <RadialGradient id="goalsGlow2" cx="85%" cy="80%" r="40%">
+              <Stop offset="0%" stopColor="#22c55e" stopOpacity={0.25} />
+              <Stop offset="100%" stopColor="#22c55e" stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#goalsHeroGrad)" />
+          <Circle cx="20%" cy="30%" r="60" fill="url(#goalsGlow1)" />
+          <Circle cx="85%" cy="80%" r="50" fill="url(#goalsGlow2)" />
+        </Svg>
+
+        <View style={styles.heroContent}>
+          <View style={styles.heroBadge}>
+            <Target size={14} color="#fbbf24" />
+            <Text style={styles.heroBadgeText}>Total Savings</Text>
           </View>
-          <Button
-        
-            mode="contained"
-            buttonColor="#2e7d32"
-            onPress={() => setModalVisible(true)}
-            style={{ height: 36 }}
-            icon={() => <Plus size={16} color="white" />}
-          >
-            Add Goal
-          </Button>
+          <Text style={styles.heroAmount}>₹{totalSaved.toLocaleString('en-IN')}</Text>
+          <Text style={styles.heroMeta}>of ₹{totalTarget.toLocaleString('en-IN')} target</Text>
+          <View style={styles.heroProgressContainer}>
+            <View style={[styles.heroProgress, { backgroundColor: 'rgba(255,255,255,0.2)' }]}>
+              <Svg width={`${overallProgress}%`} height={8}>
+                <Defs>
+                  <LinearGradient id="progressGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <Stop offset="0%" stopColor="#fbbf24" />
+                    <Stop offset="100%" stopColor="#22c55e" />
+                  </LinearGradient>
+                </Defs>
+                <Rect x="0" y="0" width="100%" height={8} rx={4} fill="url(#progressGrad)" />
+              </Svg>
+            </View>
+          </View>
+          <View style={styles.heroStatsRow}>
+            <View style={styles.heroStat}>
+              <TrendingUp size={14} color="#4ade80" />
+              <Text style={styles.heroStatText}>{overallProgress}% achieved</Text>
+            </View>
+            <View style={styles.heroStat}>
+              <Sparkles size={14} color="#fbbf24" />
+              <Text style={styles.heroStatText}>{goals.length} active goals</Text>
+            </View>
+          </View>
         </View>
-
-        {/* Add Goal Modal */}
-        <Portal>
-          <Modal
-            visible={modalVisible}
-            onDismiss={() => setModalVisible(false)}
-            contentContainerStyle={styles.modalContainer}
-          >
-            <Text style={styles.modalTitle}>Create New Goal</Text>
-            <TextInput
-              placeholder="Goal Name"
-              value={newGoalName}
-              onChangeText={setNewGoalName}
-              style={styles.input}
-            />
-            <TextInput
-              placeholder="Target Amount (₹)"
-              value={newGoalTarget}
-              onChangeText={setNewGoalTarget}
-              keyboardType="numeric"
-              style={styles.input}
-            />
-            <TextInput
-              placeholder="Target Date"
-              value={newGoalDeadline}
-              onChangeText={setNewGoalDeadline}
-              style={styles.input}
-            />
-            <Button
-              mode="contained"
-              buttonColor="#2e7d32"
-              style={{ marginTop: 12 }}
-              onPress={() => {
-                setGoals([
-                  ...goals,
-                  {
-                    id: goals.length + 1,
-                    name: newGoalName,
-                    target: Number(newGoalTarget),
-                    current: 0,
-                    deadline: newGoalDeadline,
-                    category: "General",
-                    icon: "🎯",
-                    aiPrediction: "",
-                    suggestedMonthly: 0,
-                  },
-                ]);
-                setModalVisible(false);
-                setNewGoalName("");
-                setNewGoalTarget("");
-                setNewGoalDeadline("");
-              }}
-            >
-              Create Goal
-            </Button>
-          </Modal>
-        </Portal>
-
-        {/* AI Suggestion */}
-        <Card style={[styles.card, { backgroundColor: "#fff8e5", borderColor: "#f1c40f33" }]}>
-          <View style={styles.rowStart}>
-            <Sparkles size={20} color="#f39c12" />
-            <View style={{ flex: 1, marginLeft: 8 }}>
-              <Text style={styles.aiText}>
-                <Text style={{ fontWeight: "bold" }}>AI Suggestion: </Text>
-                Based on your spending patterns, you can save an additional ₹3,200 this month by reducing dining out expenses.
-              </Text>
-              <Button
-                mode="contained"
-                buttonColor="#2e7d32"
-                style={{ marginTop: 6, height: 32 }}
-              >
-                Apply to Goals
-              </Button>
-            </View>
-          </View>
-        </Card>
       </View>
 
-      {/* Overall Progress */}
+      {/* Premium Add Goal Button */}
       <View style={{ paddingHorizontal: 16, marginBottom: 16 }}>
-        <Card style={[styles.card, { backgroundColor: "#e6f2e7", borderColor: "#2e7d3220" }]}>
-          <View style={styles.rowBetween}>
-            <Text style={styles.sectionTitle}>Total Progress</Text>
-            <Badge style={{ backgroundColor: "#2e7d32", color: "#fff" }}>53%</Badge>
-          </View>
-          <View style={{ marginTop: 8 }}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.grayText}>Total Saved</Text>
-              <Text style={styles.greenText}>₹1,35,000</Text>
+        <GlassmorphicCard isDark={isDark} variant="elevated">
+          <TouchableOpacity
+            style={styles.addButton}
+            onPress={() => setModalVisible(true)}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.addIconCircle, { backgroundColor: isDark ? 'rgba(34,197,94,0.15)' : 'rgba(46,125,50,0.1)' }]}>
+              <Plus size={22} color={colors.primary} />
             </View>
-            <View style={styles.rowBetween}>
-              <Text style={styles.grayText}>Total Goal</Text>
-              <Text style={styles.blueText}>₹2,55,000</Text>
+            <View style={styles.addTextContainer}>
+              <Text style={[styles.addButtonText, { color: colors.text }]}>Create New Goal</Text>
+              <Text style={[styles.addButtonSubtext, { color: colors.textMuted }]}>Set a savings target with AI guidance</Text>
             </View>
-            <ProgressBar progress={0.53} color="#2e7d32" style={{ height: 8, marginTop: 8 }} />
-          </View>
-        </Card>
+          </TouchableOpacity>
+        </GlassmorphicCard>
       </View>
 
-      {/* Goals List */}
+      {/* Goals List - Premium Cards */}
       <View style={{ paddingHorizontal: 16 }}>
-        {goals.map((goal) => {
-          const progress = goal.current / goal.target;
-          const remaining = goal.target - goal.current;
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>Your Goals</Text>
 
-          return (
-            <Card key={goal.id} style={styles.card}>
-              {/* Header */}
-              <View style={[styles.rowStart, { marginBottom: 8 }]}>
-                <View style={styles.goalIcon}>{goal.icon}</View>
-                <View style={{ flex: 1, marginLeft: 8 }}>
-                  <Text style={styles.goalTitle}>{goal.name}</Text>
-                  <View style={styles.rowStart}>
-                    <Badge style={{ borderWidth: 1, borderColor: "#034a6733", marginRight: 6 }}>
-                      {goal.category}
-                    </Badge>
-                    <View style={styles.rowStart}>
-                      <Calendar size={12} color="#034a67" />
-                      <Text style={{ fontSize: 12, color: "#666", marginLeft: 4 }}>{goal.deadline}</Text>
-                    </View>
-                  </View>
-                </View>
-                <Text style={{ fontWeight: "600", color: "#2e7d32" }}>{Math.round(progress * 100)}%</Text>
-              </View>
-
-              {/* Progress Bar */}
-              <ProgressBar progress={progress} color="#2e7d32" style={{ height: 8, marginBottom: 8 }} />
-
-              {/* Amount */}
-              <View style={styles.rowBetween}>
-                <Text style={styles.grayText}>
-                  ₹{goal.current.toLocaleString("en-IN")} / ₹{goal.target.toLocaleString("en-IN")}
-                </Text>
-                <Text style={styles.blueText}>₹{remaining.toLocaleString("en-IN")} remaining</Text>
-              </View>
-
-              {/* AI Prediction */}
-              <Card style={[styles.card, { backgroundColor: "#fff8e5", borderColor: "#f1c40f33", marginTop: 8 }]}>
-                <View style={styles.rowStart}>
-                  <TrendingUp size={16} color="#f39c12" />
-                  <Text style={[styles.aiText, { marginLeft: 6, fontSize: 12 }]}>
-                    <Text style={{ fontWeight: "bold" }}>AI Prediction: </Text>
-                    {goal.aiPrediction}
-                  </Text>
-                </View>
-              </Card>
-
-              {/* Suggested Monthly */}
-              <Button
-                mode="contained"
-                buttonColor="#034a67"
-                style={{ marginTop: 8 }}
-                icon={() => <Plus size={14} color="white" />}
-              >
-                Add ₹{goal.suggestedMonthly.toLocaleString("en-IN")} (Suggested)
-              </Button>
-            </Card>
-          );
-        })}
+        {goals.map((goal) => (
+          <SavingsGoalCard
+            key={goal.id}
+            title={`${goal.icon} ${goal.name}`}
+            currentAmount={goal.current}
+            targetAmount={goal.target}
+            aiSuggestion={goal.aiPrediction}
+            isDark={isDark}
+          />
+        ))}
       </View>
+
+      {/* Premium AI Tip */}
+      <View style={{ paddingHorizontal: 16, marginTop: 8, marginBottom: 20 }}>
+        <PremiumNudgeCard
+          title="Smart Savings Tip"
+          message="Based on your spending, you can save ₹3,200 more this month by reducing dining out."
+          isDark={isDark}
+        />
+      </View>
+
+      {/* Add Goal Modal */}
+      <Portal>
+        <Modal
+          visible={modalVisible}
+          onDismiss={() => setModalVisible(false)}
+          contentContainerStyle={[styles.modalContainer, { backgroundColor: colors.cardBackground }]}
+        >
+          <Text style={[styles.modalTitle, { color: colors.text }]}>Create New Goal</Text>
+          <TextInput
+            placeholder="Goal Name"
+            placeholderTextColor={colors.textMuted}
+            value={newGoalName}
+            onChangeText={setNewGoalName}
+            style={[styles.input, { backgroundColor: isDark ? '#374151' : '#f9fafb', color: colors.text }]}
+          />
+          <TextInput
+            placeholder="Target Amount (₹)"
+            placeholderTextColor={colors.textMuted}
+            value={newGoalTarget}
+            onChangeText={setNewGoalTarget}
+            keyboardType="numeric"
+            style={[styles.input, { backgroundColor: isDark ? '#374151' : '#f9fafb', color: colors.text }]}
+          />
+          <TextInput
+            placeholder="Target Date (e.g., Dec 2025)"
+            placeholderTextColor={colors.textMuted}
+            value={newGoalDeadline}
+            onChangeText={setNewGoalDeadline}
+            style={[styles.input, { backgroundColor: isDark ? '#374151' : '#f9fafb', color: colors.text }]}
+          />
+          <TouchableOpacity
+            style={[styles.createButton, { backgroundColor: colors.primary }]}
+            onPress={() => {
+              setGoals([
+                ...goals,
+                {
+                  id: goals.length + 1,
+                  name: newGoalName,
+                  target: Number(newGoalTarget),
+                  current: 0,
+                  deadline: newGoalDeadline,
+                  category: "General",
+                  icon: "🎯",
+                  aiPrediction: "",
+                  suggestedMonthly: 0,
+                },
+              ]);
+              setModalVisible(false);
+              setNewGoalName("");
+              setNewGoalTarget("");
+              setNewGoalDeadline("");
+            }}
+          >
+            <Text style={styles.createButtonText}>Create Goal</Text>
+          </TouchableOpacity>
+        </Modal>
+      </Portal>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
-  headerTitle: { fontSize: 18, color: "#034a67", fontWeight: "600" },
-  headerSubtitle: { fontSize: 12, color: "#666" },
-  card: { padding: 12, marginBottom: 12 },
-  rowStart: { flexDirection: "row", alignItems: "flex-start" },
-  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  aiText: { fontSize: 12, color: "#034a67" },
-  sectionTitle: { fontSize: 14, color: "#034a67", fontWeight: "600" },
-  grayText: { fontSize: 12, color: "#666" },
-  greenText: { fontSize: 12, color: "#2e7d32", fontWeight: "600" },
-  blueText: { fontSize: 12, color: "#034a67", fontWeight: "600" },
-  goalIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#2e7d32", justifyContent: "center", alignItems: "center" },
-  goalTitle: { fontSize: 14, color: "#034a67", fontWeight: "600" },
-  modalContainer: { backgroundColor: "white", padding: 16, marginHorizontal: 16, borderRadius: 12 },
-  modalTitle: { fontSize: 16, fontWeight: "600", color: "#034a67", marginBottom: 12 },
-  input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 6, paddingHorizontal: 8, paddingVertical: 6, marginBottom: 8 },
+  /* Hero Summary */
+  heroCard: {
+    margin: 16,
+    padding: 28,
+    borderRadius: 24,
+    overflow: 'hidden' as const,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  heroContent: {
+    alignItems: 'center' as const,
+    zIndex: 1,
+  },
+  heroBadge: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    gap: 6,
+    marginBottom: 12,
+  },
+  heroBadgeText: { color: '#fbbf24', fontSize: 12, fontWeight: '600' as const },
+  heroAmount: { color: "#fff", fontSize: 42, fontWeight: "800" as const },
+  heroMeta: { color: "rgba(255,255,255,0.85)", fontSize: 14, marginTop: 4, marginBottom: 16 },
+  heroProgressContainer: { width: '100%', marginBottom: 16 },
+  heroProgress: { width: "100%", height: 8, borderRadius: 4, overflow: 'hidden' as const },
+  heroStatsRow: {
+    flexDirection: 'row' as const,
+    gap: 20,
+  },
+  heroStat: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 6,
+  },
+  heroStatText: { color: '#fff', fontSize: 13, fontWeight: '500' as const },
+
+  /* Add Button */
+  addButton: {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    padding: 4,
+  },
+  addIconCircle: { width: 50, height: 50, borderRadius: 25, alignItems: 'center' as const, justifyContent: 'center' as const },
+  addTextContainer: { marginLeft: 14, flex: 1 },
+  addButtonText: { fontSize: 16, fontWeight: "600" as const },
+  addButtonSubtext: { fontSize: 12, marginTop: 2 },
+
+  /* Section */
+  sectionTitle: { fontSize: 16, fontWeight: "600", marginBottom: 12 },
+
+  /* Goals Card */
+  goalsCard: {
+    borderRadius: 20,
+    overflow: "hidden",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  goalRow: { flexDirection: "row", padding: 16 },
+  goalIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(26,115,232,0.1)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 14,
+  },
+  goalEmoji: { fontSize: 22 },
+  goalInfo: { flex: 1 },
+  goalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
+  goalTitle: { fontSize: 14, fontWeight: "600" },
+  goalPercent: { fontSize: 14, fontWeight: "700" },
+  goalBar: { height: 4, borderRadius: 2, marginBottom: 8 },
+  goalBarFill: { height: 4, borderRadius: 2 },
+  goalMeta: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  goalAmount: { fontSize: 12 },
+  goalDeadline: { flexDirection: "row", alignItems: "center", gap: 4 },
+  goalDeadlineText: { fontSize: 11 },
+
+  /* Tip Card */
+  tipCard: {
+    padding: 14,
+    borderRadius: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 20,
+  },
+  tipIcon: { fontSize: 20 },
+  tipText: { flex: 1, fontSize: 13, lineHeight: 18 },
+
+  /* Modal */
+  modalContainer: {
+    padding: 24,
+    marginHorizontal: 20,
+    borderRadius: 24,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.15,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  modalTitle: { fontSize: 18, fontWeight: "700", marginBottom: 20 },
+  input: {
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    marginBottom: 12,
+    fontSize: 15,
+  },
+  createButton: {
+    paddingVertical: 14,
+    borderRadius: 24,
+    alignItems: "center",
+    marginTop: 8,
+  },
+  createButtonText: { color: "#fff", fontSize: 15, fontWeight: "600" },
 });

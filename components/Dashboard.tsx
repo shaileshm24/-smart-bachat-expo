@@ -1,21 +1,19 @@
 import React, { useState, useEffect, useRef } from "react";
-import { View, Text, StyleSheet, FlatList, ScrollView, ActivityIndicator, RefreshControl, TouchableOpacity } from "react-native";
-import { Zap, Wallet, Target, TrendingUp, TrendingDown, Filter } from "lucide-react-native";
-import { aiApi, DashboardResponse, DashboardTransaction, bankApi } from "../services/api";
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, RefreshControl, TouchableOpacity } from "react-native";
+import { TrendingUp, TrendingDown, Filter } from "lucide-react-native";
+import { DashboardResponse, DashboardTransaction, bankApi } from "../services/api";
 import { useTheme } from "../contexts/ThemeContext";
 
-// Temporary Icon component to replace react-native-vector-icons
-const Icon = ({ name, size, color }: { name: string; size: number; color: string }) => {
-  const iconMap: any = {
-    zap: Zap,
-    wallet: Wallet,
-    target: Target,
-    "trending-up": TrendingUp,
-    "trending-down": TrendingDown,
-  };
-  const IconComponent = iconMap[name] || Wallet;
-  return <IconComponent size={size} color={color} />;
-};
+// Premium UI Components
+import {
+  HeroBalanceCard,
+  PremiumNudgeCard,
+  SavingsGoalCard,
+  GamificationBadge,
+  GlassmorphicCard,
+  StatCard,
+  TransactionItem,
+} from "./ui/premium";
 
 // Helper function to get category icon
 const getCategoryIcon = (category: string): string => {
@@ -156,10 +154,6 @@ export function Dashboard() {
     );
   }
 
-  const savingsProgress = dashboardData.savingsGoal.totalTarget > 0
-    ? dashboardData.savingsGoal.progressPercent
-    : 0;
-
   const filteredTransactions = getFilteredTransactions();
   const categories = getCategories();
 
@@ -170,143 +164,109 @@ export function Dashboard() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          colors={[colors.secondary]}
-          tintColor={colors.secondary}
+          colors={[colors.primary]}
+          tintColor={colors.primary}
         />
       }
+      showsVerticalScrollIndicator={false}
     >
+      {/* Premium Hero Balance Section */}
+      <HeroBalanceCard
+        balance={dashboardData.balance.totalBalance}
+        accountCount={dashboardData.balance.accountCount}
+        lastSynced={new Date(dashboardData.balance.lastSyncedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+        userName="User"
+        isDark={isDark}
+      />
 
-      {/* AI Smart Nudge */}
-      <View style={[styles.nudgeBox, { backgroundColor: isDark ? 'rgba(255,213,79,0.15)' : '#fffbe6', borderColor: isDark ? 'rgba(255,213,79,0.3)' : '#ffe58f' }]}>
-        <Icon name="zap" size={20} color={colors.gold} />
-        <Text style={[styles.nudgeText, { color: colors.text }]}>
-          <Text style={{ fontWeight: "bold" }}>{dashboardData.nudge.title}</Text> {dashboardData.nudge.message}
-        </Text>
+      {/* Quick Stats Row with Premium Cards */}
+      <View style={styles.statsRow}>
+        <StatCard
+          label="Income"
+          value={`+₹${dashboardData.forecast.projected_income.toLocaleString('en-IN')}`}
+          icon={TrendingUp}
+          iconColor={colors.success}
+          iconBgColor={isDark ? 'rgba(74,222,128,0.15)' : 'rgba(34,197,94,0.1)'}
+          trend="up"
+          isDark={isDark}
+        />
+        <StatCard
+          label="Expenses"
+          value={`-₹${dashboardData.forecast.projected_expense.toLocaleString('en-IN')}`}
+          icon={TrendingDown}
+          iconColor={colors.error}
+          iconBgColor={isDark ? 'rgba(248,113,113,0.15)' : 'rgba(239,68,68,0.1)'}
+          trend="down"
+          isDark={isDark}
+        />
       </View>
 
-      {/* Balance Card */}
-      <View style={[styles.balanceCard, { backgroundColor: '#034a67' }]}>
-        <View>
-          <Text style={[styles.label, { color: 'rgba(255,255,255,0.8)' }]}>Current Balance</Text>
-          <Text style={[styles.balance, { color: '#fff' }]}>₹{dashboardData.balance.totalBalance.toLocaleString("en-IN")}</Text>
-          <Text style={[styles.subLabel, { color: 'rgba(255,255,255,0.7)' }]}>{dashboardData.balance.accountCount} accounts • Last synced: {new Date(dashboardData.balance.lastSyncedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</Text>
-        </View>
-        <Icon name="wallet" size={36} color="#ffffffaa" />
-      </View>
-
-      {/* Savings Goal */}
-      <View style={[styles.goalCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
-        <View style={styles.goalHeader}>
-          <Icon name="target" size={20} color={colors.primary} />
-          <Text style={[styles.goalTitle, { color: colors.text }]}>Monthly Savings Goal</Text>
-          <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.badgeText, { color: colors.textInverse }]}>{Math.round(savingsProgress)}%</Text>
-          </View>
-        </View>
-
-        {/* Progress Bar */}
-        <View style={[styles.progressBackground, { backgroundColor: isDark ? '#374151' : '#e5e7eb' }]}>
-          <View
-            style={[
-              styles.progressFill,
-              { width: `${savingsProgress}%`, backgroundColor: colors.primary },
-            ]}
-          />
-        </View>
-
-        <View style={styles.goalFooter}>
-          <Text style={[styles.grayText, { color: colors.textMuted }]}>₹{dashboardData.savingsGoal.totalSaved.toLocaleString("en-IN")} saved</Text>
-          <Text style={[styles.greenText, { color: colors.primary }]}>₹{dashboardData.savingsGoal.totalTarget.toLocaleString("en-IN")} goal</Text>
-        </View>
-      </View>
-
-      {/* Gamification Boxes */}
-      <View style={styles.gamificationRow}>
-        <View style={[styles.gamificationCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
-          <Text style={styles.emoji}>🔥</Text>
-          <Text style={[styles.gamificationValue, { color: colors.text }]}>{dashboardData.gamification.currentStreak}</Text>
-          <Text style={[styles.gamificationLabel, { color: colors.textMuted }]}>Day Streak</Text>
-        </View>
-
-        <View style={[styles.gamificationCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
-          <Text style={styles.emoji}>🏆</Text>
-          <Text style={[styles.gamificationValue, { color: colors.text }]}>{dashboardData.gamification.totalBadges}</Text>
-          <Text style={[styles.gamificationLabel, { color: colors.textMuted }]}>Badges</Text>
-        </View>
-
-        <View style={[styles.gamificationCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
-          <Text style={styles.emoji}>⭐</Text>
-          <Text style={[styles.gamificationValue, { color: colors.text }]}>{dashboardData.gamification.activeChallenges.length}</Text>
-          <Text style={[styles.gamificationLabel, { color: colors.textMuted }]}>Challenges</Text>
-        </View>
-      </View>
-
-      {/* Forecast */}
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>This Month's Forecast</Text>
-      <View style={[styles.forecastCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
-
-        <View style={styles.forecastRow}>
-          <View style={styles.rowLeft}>
-            <Icon name="trending-up" size={18} color={colors.success} />
-            <Text style={[styles.rowLabel, { color: colors.text }]}>Expected Income</Text>
-          </View>
-          <Text style={[styles.greenText, { color: colors.success }]}>+₹{dashboardData.forecast.projected_income.toLocaleString("en-IN")}</Text>
-        </View>
-
-        <View style={styles.forecastRow}>
-          <View style={styles.rowLeft}>
-            <Icon name="trending-down" size={18} color={colors.error} />
-            <Text style={[styles.rowLabel, { color: colors.text }]}>Predicted Expenses</Text>
-          </View>
-          <Text style={[styles.redText, { color: colors.error }]}>-₹{dashboardData.forecast.projected_expense.toLocaleString("en-IN")}</Text>
-        </View>
-
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-        <View style={styles.forecastRow}>
-          <Text style={[styles.rowLabel, { color: colors.text }]}>Net Savings</Text>
-          <Text style={{ color: dashboardData.forecast.projected_savings >= 0 ? colors.success : colors.error, fontWeight: '600' }}>
-            {dashboardData.forecast.projected_savings >= 0 ? '+' : ''}₹{dashboardData.forecast.projected_savings.toLocaleString("en-IN")}
-          </Text>
-        </View>
-
-        {/* Forecast Insights */}
-        {dashboardData.forecast.insights.length > 0 && (
-          <View style={{ marginTop: 12 }}>
-            {dashboardData.forecast.insights.map((insight, index) => (
-              <Text key={index} style={[styles.insightText, { color: colors.textSecondary }]}>• {insight}</Text>
-            ))}
-          </View>
-        )}
-
-      </View>
-
-      {/* Alerts */}
-      {dashboardData.alerts.length > 0 && (
-        <>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Alerts & Reminders</Text>
-          {dashboardData.alerts.map((alert: any, index: number) => (
-            <View key={index} style={[styles.alertCardOrange, { backgroundColor: isDark ? 'rgba(211,84,0,0.15)' : '#fff3e0', borderColor: isDark ? 'rgba(211,84,0,0.3)' : '#ffcc80' }]}>
-              <Icon name="alert-circle" size={18} color={colors.warning} />
-              <Text style={[styles.alertText, { color: colors.text }]}>{alert.message}</Text>
-            </View>
-          ))}
-        </>
+      {/* Premium AI Nudge Card */}
+      {dashboardData.nudge && (
+        <PremiumNudgeCard
+          title={dashboardData.nudge.title || 'Smart Tip'}
+          message={dashboardData.nudge.message}
+          isDark={isDark}
+        />
       )}
 
-      {/* Recent Transactions */}
+      {/* Premium Savings Goal Card */}
+      <SavingsGoalCard
+        title="Monthly Savings Goal"
+        currentAmount={dashboardData.savingsGoal.totalSaved}
+        targetAmount={dashboardData.savingsGoal.totalTarget}
+        aiSuggestion="On track to meet your goal"
+        isDark={isDark}
+      />
+
+      {/* Gamification Badges - Premium Style */}
+      <View style={styles.gamificationRow}>
+        <GamificationBadge
+          emoji="🔥"
+          value={dashboardData.gamification.currentStreak}
+          label="Day Streak"
+          glowColor="#f97316"
+          isDark={isDark}
+        />
+        <GamificationBadge
+          emoji="🏆"
+          value={dashboardData.gamification.totalBadges}
+          label="Badges"
+          glowColor="#fbbf24"
+          isDark={isDark}
+        />
+        <GamificationBadge
+          emoji="⭐"
+          value={dashboardData.gamification.activeChallenges.length}
+          label="Tasks"
+          glowColor="#8b5cf6"
+          isDark={isDark}
+        />
+      </View>
+
+      {/* Alerts - Premium Style */}
+      {dashboardData.alerts.length > 0 && dashboardData.alerts.map((alert: any, index: number) => (
+        <PremiumNudgeCard
+          key={index}
+          title="Alert"
+          message={alert.message}
+          isDark={isDark}
+        />
+      ))}
+
+      {/* Recent Transactions Section */}
       <View style={styles.transactionHeader}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent Transactions</Text>
         <TouchableOpacity
-          style={[styles.filterButton, { backgroundColor: isDark ? 'rgba(91,163,192,0.15)' : 'rgba(3,74,103,0.1)' }]}
+          style={[styles.filterButton, { backgroundColor: isDark ? 'rgba(76,175,80,0.15)' : 'rgba(46,125,50,0.1)' }]}
           onPress={() => setShowFilters(!showFilters)}
         >
-          <Filter size={18} color={colors.secondary} />
-          <Text style={[styles.filterButtonText, { color: colors.secondary }]}>Filter</Text>
+          <Filter size={18} color={colors.primary} />
+          <Text style={[styles.filterButtonText, { color: colors.primary }]}>Filter</Text>
         </TouchableOpacity>
       </View>
 
-      {/* Category Filters */}
+      {/* Category Filters - Premium Chips */}
       {showFilters && categories.length > 0 && (
         <ScrollView
           horizontal
@@ -317,15 +277,15 @@ export function Dashboard() {
           <TouchableOpacity
             style={[
               styles.filterChip,
-              { backgroundColor: colors.cardBackground, borderColor: colors.border },
-              !selectedCategory && { backgroundColor: colors.secondary, borderColor: colors.secondary }
+              { backgroundColor: isDark ? '#1e293b' : '#ffffff', borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)' },
+              !selectedCategory && { backgroundColor: colors.primary, borderColor: colors.primary }
             ]}
             onPress={() => setSelectedCategory(null)}
           >
             <Text style={[
               styles.filterChipText,
               { color: colors.text },
-              !selectedCategory && { color: colors.textInverse }
+              !selectedCategory && { color: '#ffffff' }
             ]}>
               All
             </Text>
@@ -336,8 +296,8 @@ export function Dashboard() {
               key={category}
               style={[
                 styles.filterChip,
-                { backgroundColor: colors.cardBackground, borderColor: colors.border },
-                selectedCategory === category && { backgroundColor: colors.secondary, borderColor: colors.secondary }
+                { backgroundColor: isDark ? '#1e293b' : '#ffffff', borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)' },
+                selectedCategory === category && { backgroundColor: colors.primary, borderColor: colors.primary }
               ]}
               onPress={() => setSelectedCategory(category)}
             >
@@ -345,7 +305,7 @@ export function Dashboard() {
               <Text style={[
                 styles.filterChipText,
                 { color: colors.text },
-                selectedCategory === category && { color: colors.textInverse }
+                selectedCategory === category && { color: '#ffffff' }
               ]}>
                 {category}
               </Text>
@@ -354,8 +314,8 @@ export function Dashboard() {
         </ScrollView>
       )}
 
-      {/* Transactions List */}
-      <View style={[styles.transactionsCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
+      {/* Transactions List - Premium Glassmorphic Card */}
+      <GlassmorphicCard style={styles.transactionsCard} isDark={isDark} variant="elevated">
         {filteredTransactions.length === 0 ? (
           <View style={styles.emptyState}>
             <Text style={styles.emptyStateIcon}>📭</Text>
@@ -367,213 +327,181 @@ export function Dashboard() {
             </Text>
             {selectedCategory && (
               <TouchableOpacity
-                style={[styles.clearFilterButton, { backgroundColor: colors.secondary }]}
+                style={[styles.clearFilterButton, { backgroundColor: colors.primary }]}
                 onPress={() => setSelectedCategory(null)}
               >
-                <Text style={[styles.clearFilterText, { color: colors.textInverse }]}>Clear Filter</Text>
+                <Text style={styles.clearFilterText}>Clear Filter</Text>
               </TouchableOpacity>
             )}
           </View>
         ) : (
-          <FlatList
-            data={filteredTransactions}
-            keyExtractor={(item) => item.id}
-            renderItem={({ item }) => (
-              <View style={[styles.transactionRow, { borderBottomColor: colors.border }]}>
-                <View style={[styles.txIcon, { backgroundColor: colors.backgroundSecondary }]}>
-                  <Text style={{ fontSize: 18 }}>{getCategoryIcon(item.category)}</Text>
-                </View>
-
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.txName, { color: colors.text }]}>{item.merchant || item.description.substring(0, 30)}</Text>
-                  <Text style={[styles.txMeta, { color: colors.textMuted }]}>
-                    {item.category} • {formatDate(item.txnDate)}
-                  </Text>
-                </View>
-
-                <Text
-                  style={[
-                    styles.txAmount,
-                    { color: item.direction === 'CREDIT' ? colors.success : colors.secondary },
-                  ]}
-                >
-                  {item.direction === 'CREDIT' ? "+" : "-"}₹{item.amount.toLocaleString("en-IN")}
+          <>
+            {filteredTransactions.slice(0, 5).map((item, index) => (
+              <TransactionItem
+                key={item.id}
+                merchant={item.merchant || item.description.substring(0, 30)}
+                category={item.category}
+                amount={item.amount}
+                date={formatDate(item.txnDate)}
+                direction={item.direction}
+                categoryIcon={getCategoryIcon(item.category)}
+                isDark={isDark}
+                isLast={index === Math.min(filteredTransactions.length - 1, 4)}
+              />
+            ))}
+            {filteredTransactions.length > 5 && (
+              <TouchableOpacity style={styles.viewAllButton}>
+                <Text style={[styles.viewAllText, { color: colors.primary }]}>
+                  View All {filteredTransactions.length} Transactions
                 </Text>
-              </View>
+              </TouchableOpacity>
             )}
-          />
+          </>
         )}
-      </View>
+      </GlassmorphicCard>
 
+      <View style={{ height: 20 }} />
     </ScrollView>
   );
 }
 
-/* -------------------------------- STYLES ------------------------------ */
+/* -------------------------------- STYLES - Clean Modern Design ------------------------------ */
 
 const styles = StyleSheet.create({
-  container: { paddingBottom: 40 },
+  container: { paddingBottom: 30 },
   centerContent: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 14,
-    color: '#666',
-  },
-  errorText: {
-    fontSize: 16,
-    color: '#d32f2f',
-    textAlign: 'center',
-    marginBottom: 12,
-  },
-  retryText: {
-    fontSize: 14,
-    color: '#034a67',
-    textDecorationLine: 'underline',
-  },
-
-  /* Nudge */
-  nudgeBox: {
-    backgroundColor: "#f1c40f",
-    margin: 16,
-    padding: 12,
-    borderRadius: 12,
-    flexDirection: "row",
-    gap: 10,
-  },
-  nudgeText: { color: "#034a67", fontSize: 13, flex: 1 },
+  loadingText: { marginTop: 12, fontSize: 14 },
+  errorText: { fontSize: 16, textAlign: 'center', marginBottom: 12 },
+  retryText: { fontSize: 14, textDecorationLine: 'underline' },
 
   /* Balance Card */
   balanceCard: {
     margin: 16,
-    backgroundColor: "#2e7d32",
-    padding: 20,
+    padding: 28,
+    borderRadius: 24,
+    alignItems: "center",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  balanceLabel: { color: "rgba(255,255,255,0.9)", fontSize: 14, fontWeight: "500" },
+  balanceAmount: { color: "#fff", fontSize: 36, fontWeight: "700", marginVertical: 8 },
+  balanceMeta: { flexDirection: "row", alignItems: "center", gap: 12 },
+  balanceSubtext: { color: "rgba(255,255,255,0.8)", fontSize: 12 },
+  syncBadge: { backgroundColor: "rgba(255,255,255,0.2)", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  syncText: { color: "#fff", fontSize: 11, fontWeight: "500" },
+
+  /* Quick Stats */
+  statsRow: {
+    flexDirection: "row",
+    marginHorizontal: 16,
+    gap: 12,
+    marginBottom: 12,
+  },
+  statCard: {
+    flex: 1,
+    padding: 16,
+    borderRadius: 20,
+    alignItems: "center",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  statIconBg: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 10,
+  },
+  statValue: { fontSize: 16, fontWeight: "700" },
+  statLabel: { fontSize: 12, marginTop: 4 },
+
+  /* AI Tip */
+  tipCard: {
+    marginHorizontal: 16,
+    marginBottom: 12,
+    padding: 14,
     borderRadius: 16,
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
+    gap: 10,
   },
-  label: { color: "#ffffffaa", fontSize: 12 },
-  balance: { color: "#fff", fontSize: 28, fontWeight: "bold" },
-  subLabel: { color: "#ffffffaa", fontSize: 10, marginTop: 4 },
+  tipIcon: { fontSize: 20 },
+  tipText: { flex: 1, fontSize: 13, lineHeight: 18 },
 
-  /* Savings Goal */
+  /* Savings Goal - Simplified */
   goalCard: {
     marginHorizontal: 16,
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#2e7d32",
-    backgroundColor: "#fff",
+    marginBottom: 12,
+    padding: 18,
+    borderRadius: 20,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
-  goalHeader: { flexDirection: "row", alignItems: "center", gap: 6 },
-  goalTitle: { color: "#034a67", fontSize: 16, flex: 1 },
-  badge: {
-    backgroundColor: "#2e7d32",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+  goalRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14 },
+  goalTitle: { fontSize: 16, fontWeight: "600" },
+  goalAmount: { fontSize: 13, marginTop: 4 },
+  progressCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 3,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  badgeText: { color: "#fff", fontSize: 12 },
+  progressPercent: { fontSize: 14, fontWeight: "700" },
+  progressBar: { height: 6, borderRadius: 3 },
+  progressFill: { height: 6, borderRadius: 3 },
 
-  progressBackground: {
-    height: 8,
-    backgroundColor: "#ddd",
-    borderRadius: 6,
-    marginVertical: 8,
-  },
-  progressFill: {
-    height: 8,
-    backgroundColor: "#2e7d32",
-    borderRadius: 6,
-  },
-
-  goalFooter: { flexDirection: "row", justifyContent: "space-between" },
-  grayText: { color: "#777", fontSize: 12 },
-  greenText: { color: "#2e7d32", fontSize: 14, fontWeight: "500" },
-  redText: { color: "red", fontSize: 14, fontWeight: "500" },
-
-  /* Gamification */
+  /* Gamification - Compact Row */
   gamificationRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     marginHorizontal: 16,
-    paddingTop: 15
+    gap: 10,
+    marginBottom: 12,
   },
-  gamificationCard: {
+  gamificationItem: {
     flex: 1,
-    marginHorizontal: 4,
-    backgroundColor: "#f7f7f7",
-    padding: 12,
-    borderRadius: 12,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#ddd",
-  },
-  emoji: { fontSize: 26 },
-  gamificationValue: { fontSize: 20, color: "#034a67" },
-  gamificationLabel: { fontSize: 12, color: "#777" },
-
-  /* Forecast */
-  sectionTitle: {
-    marginLeft: 16,
-    marginTop: 20,
-    marginBottom: 8,
-    color: "#034a67",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  forecastCard: {
-    marginHorizontal: 16,
-    padding: 16,
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    borderColor: "#ddd",
-    borderWidth: 1,
-  },
-  forecastRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    marginVertical: 6,
     alignItems: "center",
+    padding: 14,
+    borderRadius: 16,
+    gap: 10,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
-  rowLeft: { flexDirection: "row", alignItems: "center", gap: 6 },
-  rowLabel: { color: "#555", fontSize: 14 },
-  divider: { height: 1, backgroundColor: "#ddd", marginVertical: 6 },
-  insightText: {
-    fontSize: 12,
-    color: "#666",
-    marginVertical: 2,
-    lineHeight: 18,
-  },
+  gamificationEmoji: { fontSize: 24 },
+  gamificationValue: { fontSize: 18, fontWeight: "700" },
+  gamificationLabel: { fontSize: 11 },
 
   /* Alerts */
-  alertCardOrange: {
-    backgroundColor: "#fff5e6",
-    padding: 12,
+  alertCard: {
     marginHorizontal: 16,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#f0ad4e",
+    marginBottom: 12,
+    padding: 14,
+    borderRadius: 16,
     flexDirection: "row",
+    alignItems: "center",
     gap: 10,
   },
-  alertCardBlue: {
-    backgroundColor: "#eaf4ff",
-    padding: 12,
-    marginHorizontal: 16,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#5dade2",
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 8,
-  },
-  alertText: { flex: 1, color: "#333", fontSize: 13 },
+  alertIcon: { fontSize: 18 },
+  alertText: { flex: 1, fontSize: 13 },
+
+  /* Section Title */
+  sectionTitle: { fontSize: 16, fontWeight: "600", marginBottom: 0 },
 
   /* Transactions */
   transactionHeader: {
@@ -581,117 +509,82 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginHorizontal: 16,
-    marginTop: 20,
-    marginBottom: 8,
+    marginTop: 8,
+    marginBottom: 12,
   },
   filterButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#034a67',
-    backgroundColor: '#fff',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
   },
-  filterButtonText: {
-    color: '#034a67',
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  filterContainer: {
-    marginBottom: 12,
-  },
-  filterContent: {
-    paddingHorizontal: 16,
-    gap: 8,
-  },
+  filterButtonText: { fontSize: 13, fontWeight: '500' },
+  filterContainer: { marginBottom: 12 },
+  filterContent: { paddingHorizontal: 16, gap: 8 },
   filterChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#ddd',
-    backgroundColor: '#fff',
     marginRight: 8,
-    gap: 4,
+    gap: 6,
   },
-  filterChipActive: {
-    backgroundColor: '#034a67',
-    borderColor: '#034a67',
-  },
-  filterChipIcon: {
-    fontSize: 14,
-  },
-  filterChipText: {
-    fontSize: 13,
-    color: '#555',
-  },
-  filterChipTextActive: {
-    color: '#fff',
-    fontWeight: '500',
-  },
+  filterChipActive: {},
+  filterChipIcon: { fontSize: 14 },
+  filterChipText: { fontSize: 12 },
+  filterChipTextActive: { fontWeight: '600' },
   transactionsCard: {
     marginHorizontal: 16,
-    borderWidth: 1,
-    borderRadius: 12,
-    borderColor: "#ddd",
-    backgroundColor: "#fff",
-    minHeight: 100,
-
+    borderRadius: 20,
+    overflow: 'hidden',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
   emptyState: {
     padding: 40,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emptyStateIcon: {
-    fontSize: 48,
-    marginBottom: 12,
-  },
-  emptyStateTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#034a67',
-    marginBottom: 8,
-  },
-  emptyStateText: {
-    fontSize: 14,
-    color: '#666',
-    textAlign: 'center',
-    marginBottom: 16,
-  },
+  emptyStateIcon: { fontSize: 48, marginBottom: 12 },
+  emptyStateTitle: { fontSize: 16, fontWeight: '600', marginBottom: 8 },
+  emptyStateText: { fontSize: 13, textAlign: 'center', marginBottom: 16 },
   clearFilterButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: '#034a67',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 20,
   },
-  clearFilterText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '500',
-  },
+  clearFilterText: { color: '#fff', fontSize: 13, fontWeight: '600' },
   transactionRow: {
     flexDirection: "row",
-    padding: 15,
+    padding: 14,
     alignItems: "center",
-    borderBottomWidth: 1,
-    borderBottomColor: "#eee",
   },
   txIcon: {
-    width: 36,
-    height: 36,
-    backgroundColor: "#f2f2f2",
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 10,
+    marginRight: 12,
   },
-  txName: { color: "#034a67", fontSize: 14 },
-  txMeta: { color: "#777", fontSize: 12 },
+  txName: { fontSize: 14, fontWeight: "500" },
+  txMeta: { fontSize: 11, marginTop: 2 },
   txAmount: { fontSize: 14, fontWeight: "600" },
+
+  /* View All Button */
+  viewAllButton: {
+    padding: 16,
+    alignItems: 'center' as const,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0,0,0,0.05)',
+  },
+  viewAllText: {
+    fontSize: 14,
+    fontWeight: '600' as const,
+  },
 });

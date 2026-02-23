@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   View,
   Text,
@@ -6,15 +6,20 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
+import Svg, { Defs, LinearGradient, RadialGradient, Stop, Rect, Circle } from "react-native-svg";
 import {
   Sparkles,
   Send,
   TrendingUp,
   PiggyBank,
   Target,
+  Bot,
 } from "lucide-react-native";
-import { Card } from "react-native-paper";
+import { useTheme } from "../contexts/ThemeContext";
+import { GlassmorphicCard, PremiumNudgeCard } from "./ui/premium";
 
 interface Message {
   id: number;
@@ -24,6 +29,8 @@ interface Message {
 }
 
 export function Coach() {
+  const { colors, isDark } = useTheme();
+
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 1,
@@ -36,9 +43,9 @@ export function Coach() {
   const [inputMessage, setInputMessage] = useState("");
 
   const quickSuggestions = [
-    { icon: <TrendingUp size={16} color="#2e7d32" />, text: "How can I save more?" },
-    { icon: <PiggyBank size={16} color="#034a67" />, text: "Analyze my spending" },
-    { icon: <Target size={16} color="#f1c40f" />, text: "Goal suggestions" },
+    { icon: <TrendingUp size={16} color={colors.primary} />, text: "Save more" },
+    { icon: <PiggyBank size={16} color={colors.primary} />, text: "Analyze spending" },
+    { icon: <Target size={16} color={colors.warning} />, text: "Goal tips" },
   ];
 
   const aiResponses: { [key: string]: string } = {
@@ -96,42 +103,73 @@ export function Coach() {
   };
 
   return (
-    <View style={styles.container}>
-      {/* Header */}
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      {/* Premium Header with Gradient */}
       <View style={styles.header}>
-        <View style={styles.headerIcon}>
-          <Sparkles size={28} color="white" />
-        </View>
+        <Svg style={StyleSheet.absoluteFill}>
+          <Defs>
+            <LinearGradient id="coachHeaderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <Stop offset="0%" stopColor={isDark ? '#1e3a5f' : '#2e7d32'} />
+              <Stop offset="100%" stopColor={isDark ? '#0d47a1' : '#1b5e20'} />
+            </LinearGradient>
+            <RadialGradient id="coachGlow" cx="80%" cy="50%" r="40%">
+              <Stop offset="0%" stopColor="#fbbf24" stopOpacity={0.3} />
+              <Stop offset="100%" stopColor="#fbbf24" stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#coachHeaderGrad)" />
+          <Circle cx="80%" cy="50%" r="40" fill="url(#coachGlow)" />
+        </Svg>
 
-        <View>
-          <Text style={styles.title}>AI Financial Coach</Text>
-          <View style={styles.onlineRow}>
-            <View style={styles.onlineDot} />
-            <Text style={styles.onlineText}>Online & Ready</Text>
+        <View style={styles.headerContent}>
+          <View style={styles.headerIcon}>
+            <Sparkles size={22} color="#fbbf24" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title}>AI Financial Coach</Text>
+            <View style={styles.onlineRow}>
+              <View style={styles.onlineDot} />
+              <Text style={styles.onlineText}>Ready to help</Text>
+            </View>
+          </View>
+          <View style={styles.headerBadge}>
+            <Bot size={14} color="#fff" />
+            <Text style={styles.headerBadgeText}>Premium</Text>
           </View>
         </View>
       </View>
 
-      {/* Quick Suggestions */}
-      <View style={styles.suggestionContainer}>
-        <Text style={styles.smallLabel}>Quick actions:</Text>
+      {/* Quick Suggestions - Premium Pills */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.suggestionsScroll}
+        contentContainerStyle={{ paddingHorizontal: 16 }}
+      >
+        {quickSuggestions.map((s, i) => (
+          <TouchableOpacity
+            key={i}
+            style={[styles.suggestionPill, {
+              backgroundColor: isDark ? 'rgba(34,197,94,0.15)' : 'rgba(46,125,50,0.08)',
+              borderColor: isDark ? 'rgba(34,197,94,0.3)' : 'rgba(46,125,50,0.2)',
+            }]}
+            onPress={() => handleSendMessage(s.text)}
+          >
+            {s.icon}
+            <Text style={[styles.suggestionText, { color: colors.primary }]}>{s.text}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          {quickSuggestions.map((s, i) => (
-            <TouchableOpacity
-              key={i}
-              style={styles.suggestionButton}
-              onPress={() => handleSendMessage(s.text)}
-            >
-              {s.icon}
-              <Text style={styles.suggestionText}>{s.text}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-
-      {/* Messages */}
-      <ScrollView style={styles.messagesArea}>
+      {/* Messages - Premium Bubbles */}
+      <ScrollView
+        style={styles.messagesArea}
+        contentContainerStyle={{ paddingBottom: 16, paddingHorizontal: 16 }}
+        showsVerticalScrollIndicator={false}
+      >
         {messages.map((msg) => (
           <View
             key={msg.id}
@@ -140,30 +178,29 @@ export function Coach() {
               msg.sender === "user" ? styles.userMessageRow : styles.aiMessageRow,
             ]}
           >
+            {msg.sender === "ai" && (
+              <View style={styles.aiAvatar}>
+                <Sparkles size={14} color="#fbbf24" />
+              </View>
+            )}
             <View
               style={[
                 styles.messageBubble,
                 msg.sender === "user"
                   ? styles.userBubble
-                  : styles.aiBubble,
+                  : [styles.aiBubble, { backgroundColor: isDark ? '#1e293b' : '#ffffff' }],
               ]}
             >
               {msg.sender === "ai" && (
                 <View style={styles.aiHeader}>
-                  <Sparkles size={14} color="#f1c40f" />
-                  <Text style={styles.aiLabel}>AI Coach</Text>
+                  <Sparkles size={12} color="#fbbf24" />
+                  <Text style={[styles.aiLabel, { color: colors.textMuted }]}>AI Coach</Text>
                 </View>
               )}
-
-              <Text style={styles.messageText}>{msg.text}</Text>
-              <Text
-                style={[
-                  styles.timestamp,
-                  msg.sender === "user"
-                    ? { color: "rgba(255,255,255,0.7)" }
-                    : { color: "#666" },
-                ]}
-              >
+              <Text style={[styles.messageText, { color: msg.sender === "user" ? "#fff" : colors.text }]}>
+                {msg.text}
+              </Text>
+              <Text style={[styles.timestamp, { color: msg.sender === "user" ? "rgba(255,255,255,0.6)" : colors.textMuted }]}>
                 {msg.timestamp}
               </Text>
             </View>
@@ -171,217 +208,181 @@ export function Coach() {
         ))}
       </ScrollView>
 
-      {/* Tip Card */}
-      <View style={{ paddingHorizontal: 16 }}>
-        <Card style={styles.tipCard}>
-          <View style={styles.tipRow}>
-            <Text style={styles.tipEmoji}>💡</Text>
-            <Text style={styles.tipText}>
-              <Text style={{ fontWeight: "bold" }}>Today's Tip:</Text> Automate
-              your savings! Transfers on payday help reach goals faster.
-            </Text>
-          </View>
-        </Card>
-      </View>
-
-      {/* Input */}
-      <View style={styles.inputRow}>
-        <TextInput
-          value={inputMessage}
-          onChangeText={setInputMessage}
-          placeholder="Ask me anything..."
-          style={styles.input}
+      {/* Premium Tip */}
+      <View style={{ paddingHorizontal: 16, marginBottom: 8 }}>
+        <PremiumNudgeCard
+          title="Quick Tip"
+          message="Automate your savings! Transfers on payday help reach goals faster."
+          isDark={isDark}
         />
-
-        <TouchableOpacity
-          style={styles.sendButton}
-          onPress={() => handleSendMessage()}
-        >
-          <Send size={18} color="white" />
-        </TouchableOpacity>
       </View>
-    </View>
+
+      {/* Premium Input Area */}
+      <View style={styles.inputContainer}>
+        <GlassmorphicCard isDark={isDark} variant="elevated" style={styles.inputCard}>
+          <View style={styles.inputRow}>
+            <TextInput
+              value={inputMessage}
+              onChangeText={setInputMessage}
+              placeholder="Ask me anything..."
+              placeholderTextColor={colors.textMuted}
+              style={[styles.input, { color: colors.text }]}
+              onSubmitEditing={() => handleSendMessage()}
+            />
+            <TouchableOpacity
+              style={styles.sendButton}
+              onPress={() => handleSendMessage()}
+            >
+              <Svg width={48} height={48}>
+                <Defs>
+                  <LinearGradient id="sendGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <Stop offset="0%" stopColor={isDark ? '#4ade80' : '#2e7d32'} />
+                    <Stop offset="100%" stopColor={isDark ? '#22c55e' : '#1b5e20'} />
+                  </LinearGradient>
+                </Defs>
+                <Circle cx="24" cy="24" r="24" fill="url(#sendGrad)" />
+              </Svg>
+              <View style={styles.sendIconOverlay}>
+                <Send size={18} color="#fff" />
+              </View>
+            </TouchableOpacity>
+          </View>
+        </GlassmorphicCard>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#fff",
-    paddingBottom: 10,
-  },
+  container: { flex: 1 },
 
+  /* Header */
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 16,
-    borderBottomWidth: 1,
-    borderColor: "#ddd",
-    backgroundColor: "white",
+    overflow: 'hidden' as const,
+    paddingTop: 16,
+    paddingBottom: 20,
+    paddingHorizontal: 16,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 6,
   },
-
+  headerContent: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    zIndex: 1,
+  },
   headerIcon: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: "#2e7d32",
-    alignItems: "center",
-    justifyContent: "center",
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     marginRight: 12,
   },
-
-  title: {
-    fontSize: 18,
-    color: "#034a67",
-    fontWeight: "600",
-  },
-
-  onlineRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 2,
-  },
-
-  onlineDot: {
-    width: 8,
-    height: 8,
-    backgroundColor: "green",
-    borderRadius: 5,
-    marginRight: 5,
-  },
-
-  onlineText: {
-    fontSize: 12,
-    color: "green",
-  },
-
-  suggestionContainer: {
-    paddingHorizontal: 16,
-    paddingTop: 10,
-  },
-
-  smallLabel: {
-    fontSize: 12,
-    color: "#666",
-    marginBottom: 6,
-  },
-
-  suggestionButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
+  title: { fontSize: 20, fontWeight: '700' as const, color: '#fff' },
+  onlineRow: { flexDirection: 'row' as const, alignItems: 'center' as const, marginTop: 4 },
+  onlineDot: { width: 8, height: 8, borderRadius: 4, marginRight: 6, backgroundColor: '#4ade80' },
+  onlineText: { fontSize: 12, color: 'rgba(255,255,255,0.8)' },
+  headerBadge: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    backgroundColor: 'rgba(251,191,36,0.2)',
     paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingVertical: 5,
+    borderRadius: 12,
+    gap: 4,
+  },
+  headerBadgeText: { color: '#fbbf24', fontSize: 11, fontWeight: '600' as const },
+
+  /* Suggestions */
+  suggestionsScroll: { paddingVertical: 14 },
+  suggestionPill: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     borderRadius: 20,
-    borderColor: "#ccc",
-    marginRight: 8,
-  },
-
-  suggestionText: {
-    marginLeft: 6,
-    fontSize: 12,
-  },
-
-  messagesArea: {
-    flex: 1,
-    paddingHorizontal: 16,
-    marginBottom: 10,
-  },
-
-  messageWrapper: {
-    marginVertical: 6,
-    flexDirection: "row",
-  },
-
-  userMessageRow: {
-    justifyContent: "flex-end",
-  },
-
-  aiMessageRow: {
-    justifyContent: "flex-start",
-  },
-
-  messageBubble: {
-    maxWidth: "80%",
-    padding: 10,
-    borderRadius: 15,
-  },
-
-  userBubble: {
-    backgroundColor: "#2e7d32",
-  },
-
-  aiBubble: {
-    backgroundColor: "#e8e8e8",
-  },
-
-  aiHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 5,
-  },
-
-  aiLabel: {
-    marginLeft: 6,
-    fontSize: 11,
-    color: "#2e7d32",
-  },
-
-  messageText: {
-    fontSize: 14,
-    color: "black",
-  },
-
-  timestamp: {
-    marginTop: 4,
-    fontSize: 10,
-  },
-
-  tipCard: {
-    padding: 10,
-    backgroundColor: "#fff8d6",
-    marginTop: 5,
-    marginBottom: 10,
+    marginRight: 10,
     borderWidth: 1,
-    borderColor: "#f1c40f",
   },
+  suggestionText: { marginLeft: 8, fontSize: 13, fontWeight: '600' as const },
 
-  tipRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  tipEmoji: {
-    fontSize: 20,
+  /* Messages */
+  messagesArea: { flex: 1 },
+  messageWrapper: { marginVertical: 8, flexDirection: 'row' as const, alignItems: 'flex-end' as const },
+  userMessageRow: { justifyContent: 'flex-end' as const },
+  aiMessageRow: { justifyContent: 'flex-start' as const },
+  aiAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(251,191,36,0.15)',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     marginRight: 8,
   },
-
-  tipText: {
-    fontSize: 12,
-    flex: 1,
-    color: "#034a67",
+  messageBubble: {
+    maxWidth: '78%' as const,
+    padding: 14,
+    borderRadius: 20,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 2,
   },
+  userBubble: {
+    borderBottomRightRadius: 6,
+    backgroundColor: '#2e7d32',
+  },
+  aiBubble: {
+    borderBottomLeftRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.06)',
+  },
+  aiHeader: { flexDirection: 'row' as const, alignItems: 'center' as const, marginBottom: 8 },
+  aiLabel: { marginLeft: 6, fontSize: 11, fontWeight: '600' as const },
+  messageText: { fontSize: 15, lineHeight: 22 },
+  timestamp: { marginTop: 8, fontSize: 10, fontWeight: '500' as const },
 
-  inputRow: {
-    flexDirection: "row",
-    alignItems: "center",
+  /* Input */
+  inputContainer: {
     paddingHorizontal: 16,
-    marginTop: 5,
+    paddingBottom: 16,
   },
-
+  inputCard: {
+    paddingVertical: 6,
+    paddingHorizontal: 6,
+  },
+  inputRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+  },
   input: {
     flex: 1,
-    borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 25,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 15,
   },
-
   sendButton: {
-    marginLeft: 10,
-    backgroundColor: "#2e7d32",
-    borderRadius: 25,
-    padding: 10,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  sendIconOverlay: {
+    position: 'absolute' as const,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
 });

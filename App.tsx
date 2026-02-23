@@ -216,15 +216,23 @@ function AppContent() {
           )}
           {appState === "ready" && (
             <>
-              {/* Dynamic Header */}
+              {/* Dynamic Header - Google Pay Style */}
               {currentScreen === "tab" ? (
-                // App header for tab screens
-                <View style={[styles.header, { backgroundColor: colors.headerBackground }]}>
+                // App header for tab screens - Clean white/dark with shadow
+                <View style={[
+                  styles.header,
+                  {
+                    backgroundColor: colors.headerBackground,
+                    shadowColor: colors.shadowColor,
+                  }
+                ]}>
                   <View style={styles.headerLeft}>
-                    <Logo size={44} variant={isDark ? 'dark' : 'default'} />
+                    <View style={[styles.logoContainer, { backgroundColor: colors.chipBackground }]}>
+                      <Logo size={36} variant={isDark ? 'dark' : 'default'} />
+                    </View>
                     <View>
                       <Text style={[styles.appName, { color: colors.headerText }]}>Smart Bachat</Text>
-                      <Text style={[styles.tagline, { color: isDark ? colors.textMuted : 'rgba(255,255,255,0.8)' }]}>
+                      <Text style={[styles.tagline, { color: colors.textMuted }]}>
                         Your Trusted Savings Partner
                       </Text>
                     </View>
@@ -239,7 +247,13 @@ function AppContent() {
                   const CategoryIcon = categoryConfig?.icon;
 
                   return (
-                    <View style={[styles.header, { backgroundColor: colors.headerBackground }]}>
+                    <View style={[
+                      styles.header,
+                      {
+                        backgroundColor: colors.headerBackground,
+                        shadowColor: colors.shadowColor,
+                      }
+                    ]}>
                       <TouchableOpacity onPress={handleNavigateBack} style={styles.backButton}>
                         <ArrowLeft size={24} color={colors.headerText} />
                       </TouchableOpacity>
@@ -252,7 +266,7 @@ function AppContent() {
                         <Text style={[styles.headerTitle, { color: colors.headerText }]}>
                           {screenParams.category}
                         </Text>
-                        <Text style={[styles.headerSubtitle, { color: isDark ? colors.textMuted : 'rgba(255,255,255,0.8)' }]}>
+                        <Text style={[styles.headerSubtitle, { color: colors.textMuted }]}>
                           Category Transactions
                         </Text>
                       </View>
@@ -264,8 +278,14 @@ function AppContent() {
               {/* Content */}
               <View style={styles.mainContent}>{renderContent()}</View>
 
-              {/* Bottom Tab Bar */}
-              <View style={[styles.bottomNav, { backgroundColor: colors.tabBarBackground, borderColor: colors.border }]}>
+              {/* Bottom Tab Bar - Google Pay Style with Pill Indicator */}
+              <View style={[
+                styles.bottomNav,
+                {
+                  backgroundColor: colors.tabBarBackground,
+                  shadowColor: colors.shadowColor,
+                }
+              ]}>
                 {tabs.map((tab) => {
                   const Icon = tab.icon;
                   const isActive = activeTab === tab.id;
@@ -276,20 +296,27 @@ function AppContent() {
                       onPress={() => setActiveTab(tab.id as TabType)}
                       style={styles.tabButton}
                     >
-                      <Icon
-                        size={24}
-                        strokeWidth={isActive ? 2.5 : 1.6}
-                        color={isActive ? colors.tabBarActive : colors.tabBarInactive}
-                      />
+                      <View style={[
+                        styles.tabIconContainer,
+                        isActive && { backgroundColor: colors.pillIndicator }
+                      ]}>
+                        <Icon
+                          size={22}
+                          strokeWidth={isActive ? 2.5 : 1.6}
+                          color={isActive ? colors.tabBarActive : colors.tabBarInactive}
+                        />
+                      </View>
                       <Text
                         style={[
                           styles.tabLabel,
-                          { color: isActive ? colors.tabBarActive : colors.tabBarInactive },
+                          {
+                            color: isActive ? colors.tabBarActive : colors.tabBarInactive,
+                            fontWeight: isActive ? '600' : '400',
+                          },
                         ]}
                       >
                         {tab.label}
                       </Text>
-                      {isActive && <View style={[styles.activeDot, { backgroundColor: colors.tabBarActive }]} />}
                     </TouchableOpacity>
                   );
                 })}
@@ -303,20 +330,31 @@ function AppContent() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f8f8f8" },
+  container: { flex: 1 },
 
   header: {
-    backgroundColor: "#2e7d32",
     padding: 16,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
   },
 
-  headerLeft: { flexDirection: "row", alignItems: "center", gap: 12 },
+  headerLeft: { flexDirection: "row", alignItems: "center", gap: 14 },
+
+  logoContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 
   backButton: {
-    padding: 8,
+    padding: 10,
     marginRight: 8,
   },
 
@@ -325,58 +363,65 @@ const styles = StyleSheet.create({
   },
 
   headerTitle: {
-    color: "white",
     fontSize: 18,
     fontWeight: "700",
   },
 
   headerSubtitle: {
-    color: "rgba(255,255,255,0.8)",
     fontSize: 12,
+    marginTop: 2,
   },
 
   categoryIconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
   },
 
-  appName: { color: "white", fontSize: 18, fontWeight: "600" },
+  appName: { fontSize: 20, fontWeight: "700" },
 
-  tagline: { color: "rgba(255,255,255,0.8)", fontSize: 12 },
+  tagline: { fontSize: 12, marginTop: 2 },
 
   headerRight: { alignItems: "flex-end" },
 
-  smallText: { fontSize: 12, color: "rgba(255,255,255,0.8)" },
+  smallText: { fontSize: 12 },
 
-  savingsText: { fontSize: 14, color: "white", fontWeight: "500" },
+  savingsText: { fontSize: 14, fontWeight: "500" },
 
   mainContent: { flex: 1 },
 
   bottomNav: {
     flexDirection: "row",
     justifyContent: "space-around",
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderColor: "#ddd",
-    backgroundColor: "white",
+    paddingVertical: 8,
+    paddingBottom: 4,
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 8,
   },
 
   tabButton: {
     alignItems: "center",
     justifyContent: "center",
+    paddingVertical: 4,
   },
 
-  tabLabel: { fontSize: 11, marginTop: 3 },
+  tabIconContainer: {
+    paddingHorizontal: 20,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+
+  tabLabel: { fontSize: 11, marginTop: 4 },
 
   activeDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#2e7d32",
     marginTop: 3,
   },
 });
