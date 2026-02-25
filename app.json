@@ -12,11 +12,15 @@
       "resizeMode": "contain",
       "backgroundColor": "#2e7d32"
     },
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.smartbachat.app",
-      "associatedDomains": ["applinks:smartbachat.com"]
+      "associatedDomains": [
+        "applinks:smartbachat.com"
+      ]
     },
     "android": {
       "adaptiveIcon": {
@@ -38,12 +42,18 @@
               "scheme": "smartbachat"
             }
           ],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "@react-native-community/datetimepicker"
+    ]
   }
 }

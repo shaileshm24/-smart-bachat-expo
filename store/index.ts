@@ -5,19 +5,21 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // Import reducers
 import authReducer from './slices/authSlice';
 import dashboardReducer from './slices/dashboardSlice';
+import goalsReducer from './slices/goalsSlice';
 
 // Persist configuration
 const persistConfig = {
   key: 'root',
   storage: AsyncStorage,
   whitelist: ['auth'], // Only persist auth state
-  blacklist: ['dashboard'], // Don't persist dashboard (always fetch fresh)
+  blacklist: ['dashboard', 'goals'], // Don't persist dashboard/goals (always fetch fresh)
 };
 
 // Root reducer
 const rootReducer = combineReducers({
   auth: authReducer,
   dashboard: dashboardReducer,
+  goals: goalsReducer,
 });
 
 // Persisted reducer

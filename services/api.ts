@@ -51,7 +51,7 @@ const getServiceUrl = (port: number) => {
 };
 
 // Service URLs for different microservices
-const UAM_SERVICE_URL = getServiceUrl(8081);      // Authentication service
+const UAM_SERVICE_URL = getServiceUrl(8088);      // Authentication service
 const CORE_SERVICE_URL = getServiceUrl(8080);     // Bank/Account Aggregator service
 const AI_SERVICE_URL = getServiceUrl(8089);       // AI Advisory service
 
@@ -454,6 +454,9 @@ class ApiClient {
       const url = `${this.baseUrl}${endpoint}`;
       const headers = requiresAuth ? await this.getAuthHeaders() : { 'Content-Type': 'application/json' };
 
+      // Log the API request
+      console.log(`[API] ${method} ${url}`, data ? { body: data } : '');
+
       const options: RequestInit = {
         method,
         headers,
@@ -463,7 +466,10 @@ class ApiClient {
         options.body = JSON.stringify(data);
       }
 
-	      const response = await fetch(url, options);
+      const response = await fetch(url, options);
+
+      // Log the response status
+      console.log(`[API] ${method} ${url} - Status: ${response.status}`);
 
 	      const isUnauthorized = response.status === 401 || response.status === 403;
 
@@ -514,19 +520,37 @@ class ApiClient {
       try {
         const responseText = await response.text();
         result = JSON.parse(responseText);
+
+        // Log the response data with proper identifier
+        console.log(`[API Response] ${method} ${url}`, {
+          status: response.status,
+          data: result,
+        });
       } catch (parseError: any) {
+        console.error(`[API Response Error] ${method} ${url} - Failed to parse response`);
         // User-friendly message instead of technical error
         throw new Error('Unable to process server response. Please try again.');
       }
 
       if (!response.ok) {
+        console.error(`[API Error] ${method} ${url}`, {
+          status: response.status,
+          error: result,
+        });
         // Return user-friendly error messages based on status code
         const userMessage = this.getUserFriendlyError(response.status, result.message, endpoint);
         throw new Error(userMessage);
       }
 
+      console.log(`[API Success] ${method} ${url}`);
       return result;
     } catch (error: any) {
+      // Log the caught error
+      console.error(`[API Exception] ${method} ${endpoint}`, {
+        error: error.message,
+        sessionExpired: error?.sessionExpired,
+      });
+
       // If session expired, preserve the sessionExpired flag for the caller
       if (error?.sessionExpired) {
         throw error;
@@ -539,6 +563,7 @@ class ApiClient {
 
       // Provide user-friendly error messages
       if (error.message === 'Network request failed') {
+        console.error(`[API Network Error] ${method} ${endpoint} - Network request failed`);
         throw new Error('Unable to connect to server. Please check your internet connection.');
       }
 
@@ -643,3 +668,283 @@ export const aiApi = {
   },
 };
 
+// ============== GOALS API TYPES ==============
+
+// Goal Types enum
+export type GoalType = 'TRAVEL' | 'GADGET' | 'EMERGENCY' | 'HOME' | 'VEHICLE' | 'EDUCATION' | 'WEDDING' | 'CUSTOM';
+export type GoalStatus = 'ACTIVE' | 'COMPLETED' | 'PAUSED' | 'CANCELLED';
+export type GoalPriority = 'HIGH' | 'MEDIUM' | 'LOW';
+export type ContributionSource = 'MANUAL' | 'TRANSFER';
+
+// Goal interfaces
+export interface Goal {
+  id: string;
+  name: string;
+  goalType: GoalType;
+  targetAmount: number;
+  currentAmount: number;
+  deadline: string | null;
+  priority: GoalPriority;
+  status: GoalStatus;
+  icon: string | null;
+  color: string | null;
+  notes: string | null;
+  progressPercent: number;
+  createdAt: string;
+  updatedAt: string;
+  recentContributions?: Contribution[];
+}
+
+export interface CreateGoalRequest {
+  name: string;
+  goalType: GoalType;
+  targetAmount: number;
+  deadline?: string;  // Format: YYYY-MM-DD
+  priority?: GoalPriority;
+  icon?: string;
+  color?: string;
+  notes?: string;
+}
+
+export interface UpdateGoalRequest {
+  name?: string;
+  goalType?: GoalType;
+  targetAmount?: number;
+  deadline?: string;
+  priority?: GoalPriority;
+  status?: GoalStatus;
+  icon?: string;
+  color?: string;
+  notes?: string;
+}
+
+export interface Contribution {
+  id: string;
+  goalId: string;
+  amount: number;
+  contributionDate: string;
+  source: ContributionSource;
+  transactionId: string | null;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface AddContributionRequest {
+  amount: number;
+  contributionDate?: string;  // Format: YYYY-MM-DD, defaults to today
+  source?: ContributionSource;
+  transactionId?: string;
+  notes?: string;
+}
+
+export interface GoalsSummary {
+  totalGoals: number;
+  activeGoals: number;
+  completedGoals: number;
+  totalTargetAmount: number;
+  totalSavedAmount: number;
+  overallProgressPercent: number;
+  goalsOnTrack: number;
+  goalsBehindSchedule: number;
+  aiRecommendations?: string[];
+}
+
+// Goals API - Uses Core Service (Port 8080)
+export const goalsApi = {
+  // Get all goals (optionally filtered by status)
+  async getGoals(status?: GoalStatus): Promise<Goal[]> {
+    const endpoint = status ? `/api/goals?status=${status}` : '/api/goals';
+    return coreClient.get<Goal[]>(endpoint, true);
+  },
+
+  // Get goals summary/dashboard
+  async getGoalsSummary(): Promise<GoalsSummary> {
+    return coreClient.get<GoalsSummary>('/api/goals/summary', true);
+  },
+
+  // Get a specific goal by ID
+  async getGoalById(goalId: string): Promise<Goal> {
+    return coreClient.get<Goal>(`/api/goals/${goalId}`, true);
+  },
+
+  // Create a new goal
+  async createGoal(data: CreateGoalRequest): Promise<Goal> {
+    return coreClient.post<Goal>('/api/goals', data, true);
+  },
+
+  // Update an existing goal
+  async updateGoal(goalId: string, data: UpdateGoalRequest): Promise<Goal> {
+    return coreClient.put<Goal>(`/api/goals/${goalId}`, data, true);
+  },
+
+  // Pause a goal
+  async pauseGoal(goalId: string, notes?: string): Promise<Goal> {
+    return coreClient.put<Goal>(`/api/goals/${goalId}`, { status: 'PAUSED', notes }, true);
+  },
+
+  // Resume a paused goal
+  async resumeGoal(goalId: string): Promise<Goal> {
+    return coreClient.put<Goal>(`/api/goals/${goalId}`, { status: 'ACTIVE' }, true);
+  },
+
+  // Delete a goal
+  async deleteGoal(goalId: string): Promise<void> {
+    return coreClient.delete<void>(`/api/goals/${goalId}`, true);
+  },
+
+  // Add a contribution to a goal
+  async addContribution(goalId: string, data: AddContributionRequest): Promise<Contribution> {
+    return coreClient.post<Contribution>(`/api/goals/${goalId}/contributions`, data, true);
+  },
+
+  // Get all contributions for a goal
+  async getContributions(goalId: string): Promise<Contribution[]> {
+    return coreClient.get<Contribution[]>(`/api/goals/${goalId}/contributions`, true);
+  },
+};
+
+// ============== AI ADVISOR API TYPES ==============
+
+// Goal insight for a specific goal (matches API snake_case response)
+export interface GoalInsight {
+  goal_id: string;
+  goal_name: string;
+  insight_type: 'PROGRESS' | 'WARNING' | 'ACHIEVEMENT' | 'TIP';
+  title: string;
+  message: string;
+  priority: 'HIGH' | 'MEDIUM' | 'LOW';
+  action_items: string[];
+}
+
+// Suggested new goal from AI (matches API snake_case response)
+export interface GoalSuggestion {
+  goal_type: GoalType;
+  suggested_name: string;
+  suggested_target: number;
+  reason: string;
+  priority: 'HIGH' | 'MEDIUM' | 'LOW';
+}
+
+// AI-suggested new goal with detailed information
+export interface SuggestedNewGoal {
+  goal_type: GoalType;
+  name: string;
+  target_amount: number;
+  suggested_duration_months: number;
+  monthly_saving_required: number;
+  reason: string;
+  priority: 'HIGH' | 'MEDIUM' | 'LOW';
+}
+
+// Goals summary from insights response
+export interface GoalsSummaryInsights {
+  total_goals: number;
+  active_goals: number;
+  completed_goals: number;
+  total_target: number;
+  total_saved: number;
+  overall_progress: number;
+}
+
+// Overall goal insights response (matches actual API response)
+export interface GoalInsightsResponse {
+  profile_id: string;
+  generated_at: string;
+  goals_summary: GoalsSummaryInsights;
+  goal_insights: GoalInsight[];
+  suggested_goals?: GoalSuggestion[];  // Legacy detailed goal suggestions (optional)
+  suggested_new_goals?: SuggestedNewGoal[];  // AI suggested new goals with detailed info
+  motivational_message: string;
+  overall_health_score: number;  // 0-100
+  saving_tips?: string[];  // General saving tips from AI
+  score_source?: string;  // e.g., "gemini"
+  ai_available?: boolean;
+}
+
+// Goal recommendation request
+export interface GoalRecommendationRequest {
+  goal_id: string;
+  goal_name: string;
+  goal_type: GoalType;
+  target_amount: number;
+  current_amount: number;
+  deadline: string;
+  priority: GoalPriority;
+}
+
+// Goal recommendation response
+export interface GoalRecommendationResponse {
+  goalId: string;
+  recommendation: string;
+  achievability: 'EASY' | 'MODERATE' | 'CHALLENGING' | 'DIFFICULT';
+  suggestedMonthlySaving: number;
+  estimatedCompletionDate: string;
+  tips: string[];
+  alternativeStrategies: string[];
+}
+
+// Goal Recommendation details (nested in GoalAdviceResponse)
+export interface GoalRecommendationDetails {
+  goal_id: string;
+  recommendation_type: 'MONTHLY_SAVING' | 'DEADLINE_EXTENSION' | 'TARGET_ADJUSTMENT' | string;
+  message: string;
+  suggested_monthly_saving: number;
+  is_achievable: boolean;
+  adjusted_deadline: string | null;
+  confidence_score: number;  // 0-1
+  tips: string[];
+}
+
+// AI Goal Advice response (matches backend structure)
+export interface GoalAdviceResponse {
+  goal_id: string;
+  goal_name: string;
+  ai_advice: string;
+  recommendation: GoalRecommendationDetails;
+  // Legacy fields for backward compatibility
+  goalId?: string;
+  personalizedAdvice?: string;
+  motivationalMessage?: string;
+  actionItems?: string[];
+  savingStrategies?: string[];
+  potentialObstacles?: string[];
+  successProbability?: number;  // 0-100
+}
+
+// AI Advisor API - Uses AI Service (Port 8089)
+export const aiAdvisorApi = {
+  // Get rule-based goal insights
+  async getGoalInsights(): Promise<GoalInsightsResponse> {
+    return aiClient.get<GoalInsightsResponse>('/api/advisor/goal-insights', true);
+  },
+
+  // Get AI-powered goal insights (OpenAI)
+  async getAIGoalInsights(): Promise<GoalInsightsResponse> {
+    return aiClient.get<GoalInsightsResponse>('/api/advisor/ai-goal-insights', true);
+  },
+
+  // Get recommendation for a specific goal
+  async getGoalRecommendation(data: GoalRecommendationRequest): Promise<GoalRecommendationResponse> {
+    return aiClient.post<GoalRecommendationResponse>('/api/advisor/goal-recommendation', data, true);
+  },
+
+  // Get AI-powered advice for a specific goal
+  async getAIGoalAdvice(data: GoalRecommendationRequest): Promise<GoalAdviceResponse> {
+    return aiClient.post<GoalAdviceResponse>('/api/advisor/ai-goal-advice', data, true);
+  },
+
+  // Get general financial insights
+  async getFinancialInsights(): Promise<any> {
+    return aiClient.get('/api/advisor/insights', true);
+  },
+
+  // Get AI-powered financial insights
+  async getAIFinancialInsights(): Promise<any> {
+    return aiClient.get('/api/advisor/ai-insights', true);
+  },
+
+  // Get financial forecast
+  async getForecast(): Promise<any> {
+    return aiClient.get('/api/advisor/forecast', true);
+  },
+};
